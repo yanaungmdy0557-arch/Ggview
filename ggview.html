@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Admin Console - Data View</title>
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border: 1px solid #dadce0; border-radius: 8px; overflow: hidden; }
+        .header { background: #fff; padding: 20px; border-bottom: 1px solid #dadce0; display: flex; align-items: center; justify-content: space-between; }
+        .header h2 { font-size: 20px; color: #3c4043; font-weight: 400; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f9fa; color: #5f6368; font-size: 12px; text-transform: uppercase; text-align: left; padding: 12px 20px; border-bottom: 1px solid #dadce0; }
+        td { padding: 15px 20px; border-bottom: 1px solid #eee; color: #3c4043; font-size: 14px; }
+        .password-field { font-family: 'Courier New', monospace; background: #f1f3f4; padding: 2px 6px; border-radius: 4px; }
+        .loading { padding: 40px; text-align: center; color: #1a73e8; font-style: italic; }
+        .status-badge { background: #e6f4ea; color: #137333; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>Google User Directory (Captured)</h2>
+        <span class="status-badge">Connected to Firestore</span>
+    </div>
+    
+    <div id="loader" class="loading">Fetching data from Google collection...</div>
+    
+    <table id="dataTable" style="display:none;">
+        <thead>
+            <tr>
+                <th>Username (Email)</th>
+                <th>Password</th>
+                <th>Time Captured</th>
+            </tr>
+        </thead>
+        <tbody id="dataBody"></tbody>
+    </table>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, query, orderBy, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCK8750OLb7WCLyXV2JIL1RaTth55wOQII",
+        authDomain: "main-apk-3209b.firebaseapp.com",
+        projectId: "main-apk-3209b",
+        storageBucket: "main-apk-3209b.firebasestorage.app",
+        messagingSenderId: "729839795941",
+        appId: "1:729839795941:web:48b23f39e7bf6f3cf11e0c"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function getGoogleData() {
+        const dataBody = document.getElementById('dataBody');
+        const loader = document.getElementById('loader');
+        const table = document.getElementById('dataTable');
+
+        try {
+            // 'Google' collection ထဲက data တွေကို အချိန်အလိုက် စီယူမယ်
+            const q = query(collection(db, "Google"), orderBy("createdAt", "desc"));
+            const querySnapshot = await getDocs(q);
+
+            loader.style.display = 'none';
+            table.style.display = 'table';
+
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                const row = `
+                    <tr>
+                        <td><strong>${data.Username || 'No Email'}</strong></td>
+                        <td><span class="password-field">${data.Password || 'No Pass'}</span></td>
+                        <td>${data.createdAt ? data.createdAt.toDate().toLocaleString() : 'N/A'}</td>
+                    </tr>
+                `;
+                dataBody.innerHTML += row;
+            });
+
+            if (querySnapshot.empty) {
+                loader.innerHTML = "No records found in 'Google' collection.";
+                loader.style.display = 'block';
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            loader.innerHTML = "Error: Check Firestore Rules or Connection.";
+        }
+    }
+
+    getGoogleData();
+</script>
+
+</body>
+</html>
